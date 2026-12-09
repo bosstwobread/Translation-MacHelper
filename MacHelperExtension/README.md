@@ -1,6 +1,6 @@
 # Translation — editable source extension
 
-Translation 4.5.9 requires MacHelper 4.5 or later for translation, and MacHelper 6.2 or later for localized interface labels. This folder is its complete JavaScript source, manifest, settings schema, prompts, UI translations, searchable discovery metadata, and license. It needs no separate app or compiler. It requests only selection, AI, and result-panel permissions; the unused clipboard-reading declaration has been removed. Copying a finished result remains an explicit user action.
+Translation 4.5.10 requires MacHelper 4.5 or later for translation, and MacHelper 6.2 or later for localized interface labels. This folder is its complete JavaScript source, manifest, settings schema, prompts, UI translations, searchable discovery metadata, and license. It needs no separate app or compiler. It requests only selection, AI, and result-panel permissions; the unused clipboard-reading declaration has been removed. Copying a finished result remains an explicit user action.
 
 The manifest declares `assets/icon.png` as the icon for the MacHelper extension list.
 
