@@ -69,6 +69,55 @@ test('contextual cumulative progress is forwarded in order before the final resu
   assert.equal(result.output.text, chunks[1]);
 });
 
+test('a short phrase gets a single contextual request for its meaning and the complete question, including the clause after it', async () => {
+  const sentence = 'If I install only the ChatGPT desktop app, does it come with Codex, or is Codex on my Mac because I installed it in VS Code earlier?';
+  const result = await translate('come with', { sentence });
+  const data = JSON.parse(result.request.text);
+  assert.equal(data.selectedWord, 'come with');
+  assert.equal(data.surroundingSentence, sentence);
+  assert.equal(data.labels.meaning, '短语在句中的含义');
+  assert.equal(data.labels.sentence, '整句翻译');
+  assert.equal(result.request.systemPrompt, wordPrompt);
+  assert.match(wordPrompt, /translate the complete supplied surroundingSentence/);
+  assert.match(wordPrompt, /Do not answer a question/);
+});
+
+test('two to five whole words can form a phrase, preserving its exact span, punctuation in words and Unicode spaces', async () => {
+  for (const [text, sentence] of [
+    ["don't give up", "We don't give up easily."],
+    ['state-of-the-art design', 'They call it “state-of-the-art design”.'],
+    ['take\u00a0care', 'Please take\u00a0care when you leave.'],
+    ['in\tthe loop', 'Stay in\tthe loop.'],
+    ['take it step by step', 'Let’s take it step by step together.'],
+    ['dicha expresión', 'Explica dicha expresión aquí.'],
+    ['a'.repeat(126) + ' b', 'Here ' + 'a'.repeat(126) + ' b fits.']
+  ]) {
+    const result = await translate(text, {sentence, intl: {}});
+    const data = JSON.parse(result.request.text);
+    assert.equal(data.surroundingSentence, sentence);
+    assert.equal(data.selectedWord, text);
+  }
+});
+
+test('short phrases with no verified larger sentence keep ordinary translation and do not send unrelated context', async () => {
+  for (const [text, sentence] of [
+    ['come with', undefined], ['come with', null], ['come with', 'Another sentence is nearby.'],
+    ['come with', 'They come here with friends.'], ['come with', 'They come, with friends.'],
+    ['come with', 'They come\nwith friends.'], ['come with', 'The outcome withstood scrutiny.'],
+    ['come with', 'Welcome with a smile.'], ['come with', 'They come without notice.'],
+    ['come with', 'They come with-in reach.'], ['come with', 'They come with a surprise\0'],
+    ['come with', 'They come with ' + 'a'.repeat(2000)], ['come with', 'They come with \udfff.'],
+    ['come with', '“come with?”'], ['Stay in touch', 'Stay in touch!'],
+    ['come\nwith', 'They come\nwith me.'], ['come, with', 'They come, with friends.'],
+    ['a'.repeat(127) + ' b', 'Here ' + 'a'.repeat(127) + ' b fits.'],
+    ['one two three four five six', 'Count one two three four five six aloud.']
+  ]) {
+    const result = await translate(text, {sentence});
+    assert.deepEqual(JSON.parse(result.request.text), {text, targetLanguage: 'zh-CN'});
+    assert.equal(result.request.systemPrompt, normalPrompt);
+  }
+});
+
 test('Unicode words, contractions, hyphens and surrounding punctuation are accepted', async () => {
   const cases = [
     ['ready', '(READY), she said.'],
@@ -96,7 +145,7 @@ test('Unicode words, contractions, hyphens and surrounding punctuation are accep
   }
 });
 
-test('multiple words, punctuation, long tokens and unspaced phrases keep normal translation behavior', async () => {
+test('complete selections, punctuation, long tokens and unspaced phrases keep normal translation behavior', async () => {
   const selections = ['ready for review', 'ready!', '12345', 'ʼ', 'ʼready', 'readyʼ', '\u0301ready', 'a'.repeat(129), '这个项目已经准备好可以进行审核了', 'โครงการพร้อมแล้ว', 'ສະບາຍດີທຸກຄົນພ້ອມແລ້ວ', 'គម្រោងនេះត្រៀមរួចរាល់ហើយ', 'ဤပရောဂျက်သည်အဆင်သင့်ဖြစ်နေပြီ'];
   for (const text of selections) {
     const result = await translate(text, { sentence: text, settings: { targetLanguage: 'fr' }, partials: ['first', 'first second'] });
@@ -167,7 +216,8 @@ test('edited prompt resources preserve exact whitespace and Unicode with no styl
   const custom = '  自定义 e\u0301 prompt\r\n\tReturn my chosen format.\n\n';
   for (const [text, sentence, file] of [
     ['a complete sentence', undefined, 'prompts/translate.txt'],
-    ['ready', 'The project is ready.', 'prompts/word-in-context.txt']
+    ['ready', 'The project is ready.', 'prompts/word-in-context.txt'],
+    ['come with', 'Does it come with a charger?', 'prompts/word-in-context.txt']
   ]) {
     const result = await translate(text, {
       sentence, settings: { style: 'formal' }, promptOverrides: { [file]: custom },

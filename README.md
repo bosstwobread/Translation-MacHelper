@@ -1,12 +1,13 @@
 # Translation for MacHelper
 
-Translate selected text and look up a word in its sentence with the AI service
+Translate selected text and look up a word or short phrase in its sentence with the AI service
 configured in MacHelper. Choose a target language and edit the two prompts in
 the tool's settings. Translation displays a read-only result.
 
 Translation requires MacHelper 4.5 or later. Localized settings labels require
-MacHelper 6.2 or later. See the [tool guide](MacHelperExtension/README.md) for
-word lookup, prompt editing, and text-selection support.
+MacHelper 6.2 or later. Looking up a phrase in its full sentence requires
+MacHelper 6.10.1 or later. See the [tool guide](MacHelperExtension/README.md) for
+contextual lookup, prompt editing, and text-selection support.
 
 ## Install from source
 

@@ -13,6 +13,14 @@ const wordLabels = {
   it: {meaning: "Significato della parola in questo contesto", sentence: "Traduzione della frase completa", word: "Significato della parola", unavailable: "La frase di contesto non è disponibile; non è possibile confermare il significato preciso in questo contesto."}
 };
 
+const phraseMeaningLabels = {
+  "zh-CN": "短语在句中的含义", "zh-TW": "片語在句中的含義",
+  en: "Phrase meaning in this context", ja: "この文での表現の意味", ko: "이 문맥에서의 표현 뜻",
+  fr: "Sens de l’expression dans ce contexte", de: "Bedeutung des Ausdrucks in diesem Kontext",
+  es: "Significado de la expresión en este contexto", pt: "Significado da expressão neste contexto",
+  it: "Significato dell’espressione in questo contesto"
+};
+
 function normalizedWord(value) {
   return value.normalize("NFC").replace(/[\u2019\u02bc]/g, "'").replace(/[\u2010\u2011]/g, "-").toLowerCase();
 }
@@ -74,19 +82,41 @@ function sentenceForWord(value, selectedWord) {
   return tokens.some(word => normalizedWord(word) === wanted) ? sentence : null;
 }
 
+function sentenceForPhrase(value, phrase) {
+  if (phrase.length > 128 || typeof value !== "string" || !hasValidSentenceSize(value)) return null;
+  const parts = phrase.split(/[\t\p{Zs}]+/u);
+  if (parts.length < 2 || parts.length > 5 || !parts.every(isSingleWord)) return null;
+
+  // The host supplies the sentence at the original selection range. Check that
+  // the phrase occurs verbatim on token boundaries and is part of a larger sentence.
+  const sentence = value.trim();
+  const normalized = sentence.normalize("NFC");
+  const wanted = phrase.normalize("NFC");
+  const tokens = Array.from(normalized.matchAll(/[\p{L}\p{M}\p{N}]+(?:['’\u02bc\-\u2010\u2011][\p{L}\p{M}\p{N}]+)*/gu));
+  if (tokens.length <= parts.length) return null;
+  for (let i = 0; i <= tokens.length - parts.length; i++) {
+    const start = tokens[i].index;
+    const last = tokens[i + parts.length - 1];
+    if (last.index + last[0].length === start + wanted.length && normalized.startsWith(wanted, start)) return sentence;
+  }
+  return null;
+}
+
 MacHelper.define({
   commands: {
     async translate(input) {
       const settings = input.settings || {};
       const targetLanguage = settings.targetLanguage || "zh-CN";
       const selectedWord = typeof input.text === "string" ? input.text.trim() : "";
-      const wordMode = isSingleWord(selectedWord);
-      const sentence = wordMode ? sentenceForWord(input.sentence, selectedWord) : null;
-      const labels = wordLabels[targetLanguage] || wordLabels.en;
+      const singleWord = isSingleWord(selectedWord);
+      const sentence = singleWord ? sentenceForWord(input.sentence, selectedWord) : sentenceForPhrase(input.sentence, selectedWord);
+      const lookup = singleWord || sentence !== null;
+      const baseLabels = wordLabels[targetLanguage] || wordLabels.en;
+      const labels = singleWord ? baseLabels : {...baseLabels, meaning: phraseMeaningLabels[targetLanguage] || phraseMeaningLabels.en};
       // The complete instruction is the editable source file, sent verbatim.
       // Language, selected text, context, and labels remain separate input data.
-      const prompt = MacHelper.readText(wordMode ? "prompts/word-in-context.txt" : "prompts/translate.txt");
-      const data = wordMode
+      const prompt = MacHelper.readText(lookup ? "prompts/word-in-context.txt" : "prompts/translate.txt");
+      const data = lookup
         ? {selectedWord, surroundingSentence: sentence, targetLanguage, labels}
         : {text: input.text, targetLanguage};
       const response = await MacHelper.ai.transform({

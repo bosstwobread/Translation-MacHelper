@@ -1,6 +1,6 @@
 # Translation — editable source extension
 
-Translation 4.5.10 requires MacHelper 4.5 or later for translation, and MacHelper 6.2 or later for localized interface labels. This folder is its complete JavaScript source, manifest, settings schema, prompts, UI translations, searchable discovery metadata, and license. It needs no separate app or compiler. It requests only selection, AI, and result-panel permissions; the unused clipboard-reading declaration has been removed. Copying a finished result remains an explicit user action.
+Translation 4.5.11 requires MacHelper 4.5 or later for translation, and MacHelper 6.2 or later for localized interface labels. This folder is its complete JavaScript source, manifest, settings schema, prompts, UI translations, searchable discovery metadata, and license. It needs no separate app or compiler. It requests only selection, AI, and result-panel permissions; the unused clipboard-reading declaration has been removed. Copying a finished result remains an explicit user action.
 
 The manifest declares `assets/icon.png` as the icon for the MacHelper extension list.
 
@@ -12,28 +12,28 @@ MacHelper 6.7 can automatically copy and restore the clipboard when a recognized
 
 ## Edit the actual prompts
 
-The **Translation prompt** and **Word lookup prompt** text boxes show `prompts/translate.txt` and `prompts/word-in-context.txt` directly. Save an edit to update that source file and reload the tool. Unsaved edits can be reverted. Prompts are not copied into the preferences file. Saving refuses conflicting external edits rather than overwriting them.
+The **Translation prompt** and **Word and phrase lookup prompt** text boxes show `prompts/translate.txt` and `prompts/word-in-context.txt` directly. Save an edit to update that source file and reload the tool. Unsaved edits can be reverted. Prompts are not copied into the preferences file. Saving refuses conflicting external edits rather than overwriting them.
 
 Each AI call sends the chosen prompt file verbatim in `systemPrompt`. MacHelper adds no translation instructions, style suffix, or action/tone wrapper to this explicit-prompt path. Selected content and settings are separate user-message data:
 
 - Normal selections: a JSON object containing `text` and `targetLanguage`.
-- One selected word: a JSON object containing `selectedWord`, `surroundingSentence`, `targetLanguage`, and localized `labels` (`meaning`, `sentence`, `word`, and `unavailable`).
+- A selected word, or a short phrase with a verified surrounding sentence: a JSON object containing `selectedWord`, `surroundingSentence`, `targetLanguage`, and localized `labels` (`meaning`, `sentence`, `word`, and `unavailable`).
 
-The default prompts explain these data fields, treat selected content as untrusted, and request translation or word meaning. Change the prompt to change those instructions. Shared provider tools remain disabled independently of the prompt. The returned text and streamed text are displayed without extra prefixes or notes added by the tool.
+The default prompts explain these data fields, treat selected content as untrusted, and request translation or contextual meaning. Change the prompt to change those instructions. Shared provider tools remain disabled independently of the prompt. The returned text and streamed text are displayed without extra prefixes or notes added by the tool.
 
 There is no Writing style preset. Any desired tone or output format belongs in the prompt. Changing the target-language selector changes input data, not the prompt text.
 
-## Selected words
+## Selected words and short phrases
 
-One lexical word uses the supplied sentence to explain its contextual meaning, then translate the full sentence. The default word prompt requests the localized section headings from `labels`. Contractions and hyphenated words are supported. Unspaced-script selections use word segmentation when available so a whole phrase does not become a word lookup.
+Select a word or a short phrase inside a sentence to see its meaning followed by the full sentence translation. For example, selecting “come with” in “Does it come with a charger?” explains the phrase and translates the whole question. Phrase lookup requires MacHelper 6.10.1 or later and accepts two to five words separated by spaces or tabs. Contractions and hyphenated words count as one word. The prompt uses the localized headings in `labels`. Unspaced-script selections use word segmentation when available so a whole phrase does not become a word lookup.
 
-If context is unavailable, invalid, oversized, or unrelated to the word, `surroundingSentence` is `null`. The default prompt requests general meanings and the localized context-unavailable note without inventing a sentence. Word lookup is limited to 128 UTF-16 units; context is limited to 2,000 UTF-16 units and 8,000 UTF-8 bytes. Longer selections use ordinary translation.
+For a single word without a verified sentence, `surroundingSentence` is `null`. The default prompt gives a general meaning and explains that the context is unavailable. For a phrase without a verified larger sentence, Translation translates only the selection. Selecting a complete sentence also gives its translation once. Lookup is limited to 128 UTF-16 units of selected text and a sentence of up to 2,000 UTF-16 units and 8,000 UTF-8 bytes. Longer selections use ordinary translation.
 
 ## Source files and reload
 
-- `main.js`: word detection, input-data construction, AI call, and streaming.
+- `main.js`: word and phrase detection, input-data construction, AI call, and streaming.
 - `prompts/translate.txt`: complete ordinary-translation instructions.
-- `prompts/word-in-context.txt`: complete word-lookup instructions.
+- `prompts/word-in-context.txt`: complete word and phrase lookup instructions.
 - `settings.schema.json`: target-language choices and source-backed prompt editors.
 - `extension.json`: identity, commands, runtime, and declared capabilities.
 - `LICENSE`: MIT license.
